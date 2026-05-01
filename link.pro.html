@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Link Shortener & QR Pro</title>
+    <!-- QR kod yaratish uchun kutubxona -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        :root { --primary: #6366f1; --bg: #0f172a; --text: #f8fafc; }
+        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; padding: 40px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .input-box { background: #1e293b; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); display: flex; gap: 10px; margin-bottom: 40px; }
+        input { flex: 1; padding: 15px; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: white; font-size: 16px; }
+        button { padding: 15px 30px; background: var(--primary); border: none; border-radius: 10px; color: white; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        button:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4); }
+        
+        .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: #1e293b; padding: 20px; border-radius: 15px; border: 1px solid #334155; position: relative; }
+        .qr-area { background: white; padding: 10px; border-radius: 10px; display: inline-block; margin-top: 15px; }
+        .stats { position: absolute; top: 15px; right: 15px; background: #334155; padding: 5px 10px; border-radius: 5px; font-size: 12px; }
+        .link-text { color: var(--primary); text-decoration: none; word-break: break-all; display: block; margin: 10px 0; font-weight: bold; }
+        .delete { color: #f43f5e; cursor: pointer; font-size: 12px; margin-top: 10px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="text-align: center; margin-bottom: 30px;">LINK MASTER PRO</h1>
+    
+    <div class="input-box">
+        <input type="text" id="longUrl" placeholder="Uzun havolani shu yerga joylashtiring (https://...)">
+        <input type="text" id="alias" placeholder="Nom bering" style="width: 200px; flex: none;">
+        <button onclick="createLink()">YARATISH</button>
+    </div>
+
+    <div class="list" id="linkList"></div>
+</div>
+
+<script>
+    let links = JSON.parse(localStorage.getItem('my_short_links')) || [];
+
+    function createLink() {
+        const url = document.getElementById('longUrl').value;
+        const alias = document.getElementById('alias').value || 'Mening Linkim';
+        
+        if (!url.startsWith('http')) return alert("To'g'ri havola kiriting!");
+
+        const newLink = {
+            id: Date.now(),
+            url: url,
+            alias: alias,
+            clicks: 0
+        };
+
+        links.push(newLink);
+        save();
+        render();
+        
+        document.getElementById('longUrl').value = '';
+        document.getElementById('alias').value = '';
+    }
+
+    function render() {
+        const list = document.getElementById('linkList');
+        list.innerHTML = '';
+
+        links.forEach(link => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div class="stats">Clicks: ${link.clicks}</div>
+                <h3 style="margin: 0;">${link.alias}</h3>
+                <a href="${link.url}" target="_blank" class="link-text" onclick="track(${link.id})">${link.url}</a>
+                <div id="qr-${link.id}" class="qr-area"></div>
+                <br>
+                <span class="delete" onclick="remove(${link.id})">O'chirish</span>
+            `;
+            list.appendChild(card);
+
+            // QR kodni generatsiya qilish
+            new QRCode(document.getElementById(`qr-${link.id}`), {
+                text: link.url,
+                width: 100,
+                height: 100
+            });
+        });
+    }
+
+    function track(id) {
+        const link = links.find(l => l.id === id);
+        if (link) {
+            link.clicks++;
+            save();
+            render();
+        }
+    }
+
+    function remove(id) {
+        links = links.filter(l => l.id !== id);
+        save();
+        render();
+    }
+
+    function save() {
+        localStorage.setItem('my_short_links', JSON.stringify(links));
+    }
+
+    render();
+</script>
+
+</body>
+</html>
